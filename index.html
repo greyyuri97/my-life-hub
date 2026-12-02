@@ -489,7 +489,7 @@ function normalize(raw){
     s.dh = raw.dh.filter(d => d && typeof d === 'object').map(d => ({
       id: d.id ? String(d.id) : uid(),
       date: validDate(d.date) ? d.date : todayStr(),
-      tag: ['PODCAST','MAKTABAH','SHOPEE_DH','HIKAMULHIKMAH'].includes(d.tag) ? d.tag : 'PODCAST',
+      tag: ['PODCAST','MAKTABAH','SHOPEE_DH','HIKAMULHIKMAH','TT_ECHOES','TRANSKRIP_YT','UPCOMING_APP','OTHERS'].includes(d.tag) ? d.tag : 'PODCAST',
       text: String(d.text ?? '').slice(0, 10000),
       createdAt: Number(d.createdAt) || Date.now(),
       updatedAt: Number(d.updatedAt) || 0
@@ -1595,7 +1595,7 @@ async function deleteRecipe(id){
 }
 
 /* ================= MODULE: TASK DH ================= */
-const DH_TAGS = ['PODCAST','MAKTABAH','SHOPEE_DH','HIKAMULHIKMAH'];
+const DH_TAGS = ['PODCAST','MAKTABAH','SHOPEE_DH','HIKAMULHIKMAH','TT_ECHOES','TRANSKRIP_YT','UPCOMING_APP','OTHERS'];
 let dhQuery = '', dhTag = 'all';
 const dhTagPicker = (name, cur) => `<div class="r-tags" role="radiogroup">${DH_TAGS.map(t => `<label class="r-tag"><input type="radio" name="${name}" value="${t}" ${t===cur?'checked':''}><span>#${t}</span></label>`).join('')}</div>`;
 const DhModule = {
