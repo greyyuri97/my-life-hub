@@ -22,7 +22,7 @@ Common columns:
 | `Dars` | `dars` | id, date, event, note, createdAt, updatedAt, deleted |
 | `Personal` | `personal` | id, date, note (≤3000), createdAt, updatedAt, deleted |
 | `Resepi` | `recipes` | id, date, tag (`ayam`/`daging`/`ikan`/`dessert`/`lain-lain`), text (≤10000), createdAt, updatedAt, deleted |
-| `Task DH` | `dh` | id, date, tag (`PODCAST`/`MAKTABAH`/`SHOPEE_DH`/`HIKAMULHIKMAH`/`TT_ECHOES`/`TRANSKRIP_YT`/`UPCOMING_APP`/`OTHERS`), text (≤10000), createdAt, updatedAt, deleted |
+| `Task DH` | `dh` | id, date, tag (`PODCAST`/`MAKTABAH`/`SHOPEE_DH`/`HIKAMULHIKMAH`/`TT_ECHOES`/`TRANSKRIP_YT`/`UPCOMING_APP`/`FBPAGE_MAKTABAH`/`IG_MAKTABAH`/`AI_LEARNING`/`OTHERS`), text (≤10000), createdAt, updatedAt, deleted |
 
 ## Special tabs
 

@@ -20,7 +20,7 @@ Read this first. It tells you what this project is, how it is built, the rules f
 | 🕌 Qadha Prayer | `qadha` | Remaining count per prayer (subuh, zohor, asar, maghrib, isyak), −1/+1, edit, undo |
 | 📝 Personal | `personal` | Date, Note (multi-line). Not grouped by month |
 | 🍳 Resepi | `recipes` | Search, Date, Recipe text (multi-line), tag: #ayam #daging #ikan #dessert #lain-lain |
-| 🗂️ TASK DH | `dh` | Search, Date, Task text (multi-line), tag: #PODCAST #MAKTABAH #SHOPEE_DH #HIKAMULHIKMAH #TT_ECHOES #TRANSKRIP_YT #UPCOMING_APP #OTHERS |
+| 🗂️ TASK DH | `dh` | Search, Date, Task text (multi-line), tag: #PODCAST #MAKTABAH #SHOPEE_DH #HIKAMULHIKMAH #TT_ECHOES #TRANSKRIP_YT #UPCOMING_APP #FBPAGE_MAKTABAH #IG_MAKTABAH #AI_LEARNING #OTHERS |
 
 The header shows the "partner team" sprites: Blaziken 257, Altaria 334, Metagross 376, Gyarados 130, Gardevoir 282, Luxray 405. Wynaut (360) is the empty-state sprite. There are no Pokémon on the prayer cards.
 
