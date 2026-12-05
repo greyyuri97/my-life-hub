@@ -185,6 +185,42 @@ input:focus,textarea:focus{border-color:var(--emerald);box-shadow:0 0 0 4px var(
 .empty img{width:110px;height:110px;object-fit:contain;animation:float 3.6s ease-in-out infinite;opacity:.95}
 .empty p{font-weight:600;margin-top:6px}
 
+
+/* Puasa Tracker */
+.pz-today{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;margin-bottom:16px;
+  background:linear-gradient(135deg,var(--emerald-soft),var(--blue-soft))}
+.pz-today .pz-date{font-size:.72rem;font-weight:700;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.pz-today .pz-target{font-size:clamp(1.15rem,3.6vw,1.45rem);font-weight:800;letter-spacing:-.02em;margin-top:4px}
+.pz-today .pz-sub{color:var(--muted);font-weight:600;font-size:.86rem;margin-top:6px}
+.pz-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.pz-btn{min-width:130px;padding:12px 16px;border-radius:14px;font-weight:800;font-size:.95rem;cursor:pointer;border:2px solid transparent;transition:transform .15s,box-shadow .15s}
+.pz-btn:hover{transform:translateY(-1px)}
+.pz-btn.yes{background:var(--emerald-soft);color:var(--emerald-d);border-color:var(--emerald)}
+.pz-btn.no{background:var(--track);color:var(--muted);border-color:var(--border)}
+.pz-btn.yes.on{background:linear-gradient(135deg,var(--emerald),#14B8A6);color:#fff;box-shadow:0 6px 18px rgba(16,185,129,.35)}
+.pz-btn.no.on{background:#64748B;color:#fff;border-color:#64748B}
+[data-theme="dark"] .pz-btn.yes:not(.on){color:#6EE7B7}
+.pz-cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.pz-cal-head h3{margin:0;font-size:1.05rem;font-weight:800}
+.pz-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.pz-dow{text-align:center;font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;padding-bottom:4px}
+.pz-day{height:58px;border-radius:12px;border:1px solid var(--border);background:var(--card-solid);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:700;font-size:.9rem;color:var(--text);padding:0;position:relative}
+.pz-day.empty{visibility:hidden}
+.pz-day.future{opacity:.55;cursor:default}
+.pz-day:not(.future):not(.empty){cursor:pointer}
+.pz-day:not(.future):not(.empty):hover{border-color:var(--emerald)}
+.pz-day .dot{width:7px;height:7px;border-radius:50%;background:transparent}
+.pz-day.puasa{background:var(--emerald-soft);border-color:var(--emerald)}
+.pz-day.puasa .dot{background:var(--emerald)}
+.pz-day.tidak{background:var(--track)}
+.pz-day.tidak .dot{background:#94A3B8}
+.pz-day.proj{border:2px dashed var(--emerald);opacity:.85}
+.pz-day.today{box-shadow:0 0 0 2px var(--blue)}
+.pz-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:.8rem;font-weight:600;color:var(--muted)}
+.pz-legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+@media (max-width:560px){.pz-today{grid-template-columns:1fr}.pz-btns{justify-content:stretch}.pz-btn{flex:1;min-width:0}.pz-grid{gap:4px}.pz-day{height:auto;aspect-ratio:1/1;border-radius:9px;font-size:.82rem}}
+
 /* Qadha */
 .summary{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;margin-bottom:16px;
   background:linear-gradient(135deg,var(--emerald-soft),var(--blue-soft))}
@@ -399,7 +435,7 @@ const SYNC_KEY = 'lifehub_sync_v1';
 const TOKEN_KEY = 'lifehub_token';
 const POLL_MS = 15000;
 const UNLOCK_MS = 12 * 60 * 60 * 1000;
-const EDIT_ACTIONS = new Set(['status','edit-task','del-task','qadha-minus','qadha-plus','qadha-edit','qadha-set-all','undo','import','edit-quran','del-quran','edit-dars','del-dars','edit-personal','del-personal','edit-recipe','del-recipe','edit-dh','del-dh']);
+const EDIT_ACTIONS = new Set(['status','edit-task','del-task','qadha-minus','qadha-plus','qadha-edit','qadha-set-all','undo','import','edit-quran','del-quran','edit-dars','del-dars','edit-personal','del-personal','edit-recipe','del-recipe','edit-dh','del-dh','puasa-log','puasa-day']);
 
 /* ================= HELPERS ================= */
 const $ = s => document.querySelector(s);
@@ -426,6 +462,7 @@ function defaultState(){
     personal: [],
     recipes: [],
     dh: [],
+    puasa: [],
     qadha,
     history: [],
     settings: { theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', tab:'tasks', filter:'all', qadhaSetupDone:false }
@@ -494,6 +531,15 @@ function normalize(raw){
       createdAt: Number(d.createdAt) || Date.now(),
       updatedAt: Number(d.updatedAt) || 0
     }));
+  }
+  if (Array.isArray(raw.puasa)) {
+    const byDate = new Map();
+    raw.puasa.filter(d => d && typeof d === 'object' && validDate(d.date) && ['puasa','tidak'].includes(d.status)).forEach(d => {
+      const r = { id: 'pz' + d.date, date: d.date, status: d.status, createdAt: Number(d.createdAt) || Date.now(), updatedAt: Number(d.updatedAt) || 0 };
+      const prev = byDate.get(d.date);
+      if (!prev || r.updatedAt >= prev.updatedAt) byDate.set(d.date, r);
+    });
+    s.puasa = [...byDate.values()];
   }
   if (raw.qadha && typeof raw.qadha === 'object') {
     PRAYERS.forEach(p => {
@@ -666,7 +712,7 @@ const Sync = (() => {
     return { base:null, queue:[], rev:0 };
   }
   function persist(){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(meta)); } catch {} }
-  const dataOf = st => clone({ tasks:st.tasks, quran:st.quran, dars:st.dars, personal:st.personal, recipes:st.recipes, dh:st.dh, qadha:st.qadha, history:st.history });
+  const dataOf = st => clone({ tasks:st.tasks, quran:st.quran, dars:st.dars, personal:st.personal, recipes:st.recipes, dh:st.dh, puasa:st.puasa, qadha:st.qadha, history:st.history });
   const recKey = r => { const { updatedAt, ...rest } = r; return JSON.stringify(rest); };
   function setStatus(x){ status = x; renderBadge(); }
   function renderBadge(){
@@ -681,7 +727,7 @@ const Sync = (() => {
   function capture(){
     if (!meta.base) return;
     const now = Date.now(), ops = [];
-    ['tasks','quran','dars','personal','recipes','dh'].forEach(t => {
+    ['tasks','quran','dars','personal','recipes','dh','puasa'].forEach(t => {
       const bm = new Map((meta.base[t] || []).map(r => [r.id, r]));
       state[t].forEach(r => {
         const b = bm.get(r.id);
@@ -712,8 +758,11 @@ const Sync = (() => {
     if (!data) return false;
     if ($('#overlay').classList.contains('show')) { deferred = true; return false; }
     deferred = false;
+    const localPuasa = state.puasa;
     state = normalize({ ...data, settings: state.settings });
-    meta.base = dataOf(state); persist();
+    meta.base = dataOf(state);
+    if (!Array.isArray(data.puasa)) { state.puasa = localPuasa; meta.base.puasa = []; } // server not updated yet: keep local logs, retry later
+    persist();
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
     refresh();
     return true;
@@ -774,7 +823,7 @@ const Sync = (() => {
     window.addEventListener('online', tick);
     window.addEventListener('offline', () => setStatus('offline'));
   }
-  const hasData = st => st.tasks.length || st.quran.length || st.dars.length || st.personal.length || st.recipes.length || st.dh.length || st.history.length || PRAYERS.some(p => st.qadha[p.id].initial > 0 || st.qadha[p.id].remaining > 0);
+  const hasData = st => st.tasks.length || st.quran.length || st.dars.length || st.personal.length || st.recipes.length || st.dh.length || st.puasa.length || st.history.length || PRAYERS.some(p => st.qadha[p.id].initial > 0 || st.qadha[p.id].remaining > 0);
   async function init(){
     renderBadge();
     if (!API_URL) { setStatus('local'); return; }
@@ -797,7 +846,7 @@ const Sync = (() => {
     const l = state, qTotal = PRAYERS.reduce((a,p) => a + l.qadha[p.id].remaining, 0);
     openModal(`
       <h3>📤 Sync this device's data?</h3>
-      <p class="desc">This device has data saved only here: <b>${l.tasks.length}</b> tasks, <b>${l.quran.length}</b> Quran entries, <b>${l.dars.length}</b> dars, <b>${l.personal.length}</b> notes, <b>${l.recipes.length}</b> recipes, <b>${l.dh.length}</b> DH tasks, qadha remaining <b>${qTotal}</b>${l.history.length ? ` and ${l.history.length} undo steps` : ''}.<br><br>Upload it so it appears on all your devices? It will be combined with anything already in the cloud.</p>
+      <p class="desc">This device has data saved only here: <b>${l.tasks.length}</b> tasks, <b>${l.quran.length}</b> Quran entries, <b>${l.dars.length}</b> dars, <b>${l.personal.length}</b> notes, <b>${l.recipes.length}</b> recipes, <b>${l.dh.length}</b> DH tasks, <b>${l.puasa.length}</b> puasa logs, qadha remaining <b>${qTotal}</b>${l.history.length ? ` and ${l.history.length} undo steps` : ''}.<br><br>Upload it so it appears on all your devices? It will be combined with anything already in the cloud.</p>
       <div class="actions">
         <button class="btn btn-ghost" data-m="later">Not now</button>
         <button class="btn btn-primary" data-m="up">📤 Upload &amp; sync</button>
@@ -808,7 +857,7 @@ const Sync = (() => {
   }
   function upload(server){
     const merged = clone(server);
-    ['tasks','quran','dars','personal','recipes','dh'].forEach(t => {
+    ['tasks','quran','dars','personal','recipes','dh','puasa'].forEach(t => {
       const ids = new Set(merged[t].map(r => r.id));
       state[t].forEach(r => { if (!ids.has(r.id)) merged[t].push(clone(r)); });
     });
@@ -878,7 +927,8 @@ function renderHero(){
     <span class="chip amber">⏳ <b>${pending}</b> pending tasks</span>
     <span class="chip green">✅ <b>${doneToday}</b> done today</span>
     <span class="chip green">📖 Last page: <b>${lastQ ? lastQ.page : 0}</b></span>
-    <span class="chip blue">🕌 Qadha remaining: <b>${baki.toLocaleString('en-US')}</b></span>`;
+    <span class="chip blue">🕌 Qadha remaining: <b>${baki.toLocaleString('en-US')}</b></span>
+    <span class="chip green">🌙 Puasa this month: <b>${puasaThisMonth()}</b> ${puasaThisMonth() === 1 ? 'day' : 'days'}</span>`;
 }
 
 /* ================= MODULE: TASKS ================= */
@@ -1701,9 +1751,121 @@ async function deleteDh(id){
   toast('🗑️ Task deleted', { label:'Undo', onClick(){ state.dh.splice(Math.min(idx, state.dh.length), 0, x); save(); refresh(); } });
 }
 
+
+/* ================= MODULE: PUASA TRACKER ================= */
+const dayNum = s => { const [y,m,d] = s.split('-').map(Number); return Math.round(Date.UTC(y, m-1, d) / 864e5); };
+const addDays = (s, n) => { const d = parseDate(s); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const puasaOf = date => state.puasa.find(x => x.date === date);
+const puasaThisMonth = () => { const m = todayStr().slice(0, 7); return state.puasa.filter(x => x.status === 'puasa' && x.date.slice(0, 7) === m).length; };
+// Latest log on or before `upto`; used to project the alternate-day pattern forward.
+function puasaAnchor(upto){
+  return state.puasa.filter(x => x.date <= upto).sort((a,b) => b.date.localeCompare(a.date))[0] || null;
+}
+// Is `date` a projected fasting day, given an anchor log?
+function projectedPuasa(date, anchor){
+  if (!anchor) return false;
+  const diff = dayNum(date) - dayNum(anchor.date);
+  if (diff <= 0) return false;
+  return anchor.status === 'puasa' ? diff % 2 === 0 : diff % 2 === 1;
+}
+function puasaTarget(){
+  const t = todayStr(), y = puasaOf(addDays(t, -1));
+  if (y) return { fast: y.status === 'tidak', why: `Yesterday: ${y.status === 'puasa' ? 'Puasa' : 'Tidak Puasa'}` };
+  const a = puasaAnchor(addDays(t, -1));
+  if (a) return { fast: projectedPuasa(t, a), why: `Based on last log (${fmtDate(a.date)}: ${a.status === 'puasa' ? 'Puasa' : 'Tidak Puasa'})` };
+  return { fast: true, why: 'No logs yet. Start today!' };
+}
+function setPuasa(date, status){
+  const i = state.puasa.findIndex(x => x.date === date);
+  if (!status) { if (i >= 0) state.puasa.splice(i, 1); }
+  else if (i >= 0) state.puasa[i] = { ...state.puasa[i], status };
+  else state.puasa.push({ id:'pz' + date, date, status, createdAt:Date.now() });
+  save(); refresh();
+  toast(!status ? `🧹 ${fmtDate(date)} cleared` : status === 'puasa' ? `🌙 ${fmtDate(date)}: Puasa` : `☕ ${fmtDate(date)}: Tidak Puasa`);
+}
+function openPuasaDay(date){
+  if (!validDate(date) || date > todayStr()) return;
+  const cur = puasaOf(date);
+  openModal(`
+    <h3>🌙 ${dayName(date)}, ${fmtDate(date)}</h3>
+    <p class="desc">Current: <b>${cur ? (cur.status === 'puasa' ? 'Puasa' : 'Tidak Puasa') : 'Not logged'}</b></p>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="pz-btn yes ${cur?.status==='puasa'?'on':''}" data-m="puasa">🌙 Puasa</button>
+      <button class="pz-btn no ${cur?.status==='tidak'?'on':''}" data-m="tidak">☕ Tidak Puasa</button>
+      <button class="btn btn-ghost" data-m="clear" ${cur?'':'disabled'}>🧹 Clear</button>
+    </div>
+    <div class="actions"><button class="btn btn-primary" data-m="close">Close</button></div>`, m => {
+      m.querySelector('[data-m=puasa]').onclick = () => { closeModal(); setPuasa(date, 'puasa'); };
+      m.querySelector('[data-m=tidak]').onclick = () => { closeModal(); setPuasa(date, 'tidak'); };
+      m.querySelector('[data-m=clear]').onclick = () => { closeModal(); setPuasa(date, null); };
+      m.querySelector('[data-m=close]').onclick = closeModal;
+    });
+}
+const PuasaModule = {
+  id:'puasa', label:'Puasa Tracker', icon:'🌙',
+  month: null,
+  mount(el){
+    if (!this.month) this.month = todayStr().slice(0, 7);
+    el.innerHTML = `
+      <div class="section-title">
+        <div><h2>🌙 Puasa Tracker</h2><p>Puasa Nabi Daud: fast one day, rest the next.</p></div>
+      </div>
+      <div class="card pz-today" id="pzToday"></div>
+      <div class="card">
+        <div class="pz-cal-head">
+          <button class="btn btn-icon" data-action="puasa-nav" data-d="-1" aria-label="Previous month">‹</button>
+          <h3 id="pzMonth"></h3>
+          <button class="btn btn-icon" data-action="puasa-nav" data-d="1" aria-label="Next month">›</button>
+        </div>
+        <div class="pz-grid" id="pzGrid"></div>
+        <div class="pz-legend">
+          <span><i style="background:var(--emerald)"></i>Puasa</span>
+          <span><i style="background:#94A3B8"></i>Tidak Puasa</span>
+          <span><i style="border:2px dashed var(--emerald)"></i>Upcoming fasting day</span>
+        </div>
+      </div>`;
+    this.update();
+  },
+  shift(d){
+    const [y, m] = this.month.split('-').map(Number);
+    const n = new Date(y, m - 1 + d, 1);
+    this.month = `${n.getFullYear()}-${pad(n.getMonth()+1)}`;
+    this.update();
+  },
+  update(){
+    const box = $('#pzToday'), grid = $('#pzGrid');
+    if (!box || !grid) return;
+    const t = todayStr(), cur = puasaOf(t), tg = puasaTarget();
+    box.innerHTML = `
+      <div>
+        <div class="pz-date">Today · ${dayName(t)}, ${fmtDate(t)}</div>
+        <div class="pz-target">Target Today: ${tg.fast ? '🌙 Puasa (Fasting Day)' : '☕ Tidak Puasa (Rest Day)'}</div>
+        <div class="pz-sub">${esc(tg.why)} · ${cur ? `Logged: <b>${cur.status === 'puasa' ? 'Puasa' : 'Tidak Puasa'}</b>` : 'Not logged yet'}</div>
+      </div>
+      <div class="pz-btns">
+        <button class="pz-btn yes ${cur?.status==='puasa'?'on':''}" data-action="puasa-log" data-s="puasa">🌙 Puasa</button>
+        <button class="pz-btn no ${cur?.status==='tidak'?'on':''}" data-action="puasa-log" data-s="tidak">☕ Tidak Puasa</button>
+      </div>`;
+    const [y, m] = this.month.split('-').map(Number);
+    const first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
+    $('#pzMonth').textContent = `${BULAN[m - 1]} ${y}`;
+    const anchor = puasaAnchor(t);
+    const cells = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => `<div class="pz-dow">${d}</div>`);
+    for (let i = 0; i < first.getDay(); i++) cells.push('<div class="pz-day empty"></div>');
+    for (let d = 1; d <= days; d++) {
+      const ds = `${y}-${pad(m)}-${pad(d)}`, log = puasaOf(ds), fut = ds > t;
+      const cls = ['pz-day', log ? log.status : '', fut ? 'future' : '', ds === t ? 'today' : '', fut && projectedPuasa(ds, anchor) ? 'proj' : ''].join(' ');
+      const title = log ? (log.status === 'puasa' ? 'Puasa' : 'Tidak Puasa') : fut ? (projectedPuasa(ds, anchor) ? 'Upcoming fasting day' : '') : 'Not logged';
+      cells.push(fut ? `<div class="${cls}" title="${title}">${d}<span class="dot"></span></div>`
+                     : `<button type="button" class="${cls}" data-action="puasa-day" data-date="${ds}" title="${title}">${d}<span class="dot"></span></button>`);
+    }
+    grid.innerHTML = cells.join('');
+  }
+};
+
 /* ================= MODULE REGISTRY ================= */
 // To add a new section later: create an object with { id, label, icon, mount(el), update() } and push it here.
-const MODULES = [TaskModule, QuranModule, DarsModule, QadhaModule, PersonalModule, RecipeModule, DhModule];
+const MODULES = [TaskModule, QuranModule, PuasaModule, QadhaModule, PersonalModule, RecipeModule, DhModule];
 
 function currentModule(){ return MODULES.find(m => m.id === state.settings.tab) || MODULES[0]; }
 function renderTabs(){
@@ -1730,7 +1892,7 @@ $('#importFile').addEventListener('change', async e => {
   let raw;
   try { raw = JSON.parse(await file.text()); }
   catch { toast('⚠️ Invalid file (not JSON).'); return; }
-  if (!raw || (!Array.isArray(raw.tasks) && !Array.isArray(raw.quran) && !Array.isArray(raw.dars) && !Array.isArray(raw.personal) && !Array.isArray(raw.recipes) && !Array.isArray(raw.dh) && !raw.qadha)) { toast("⚠️ This file isn't a My Life Hub backup."); return; }
+  if (!raw || (!Array.isArray(raw.tasks) && !Array.isArray(raw.quran) && !Array.isArray(raw.dars) && !Array.isArray(raw.personal) && !Array.isArray(raw.recipes) && !Array.isArray(raw.dh) && !Array.isArray(raw.puasa) && !raw.qadha)) { toast("⚠️ This file isn't a My Life Hub backup."); return; }
   const n = Array.isArray(raw.tasks) ? raw.tasks.length : 0;
   const ok = await confirmDialog({ title:'Import data?', message:`Your current data will be replaced with this backup (${n} tasks). Continue?`, okLabel:'Import', danger:true });
   if (!ok) return;
@@ -1788,6 +1950,9 @@ document.addEventListener('click', e => {
     case 'del-recipe': deleteRecipe(el.dataset.id); break;
     case 'edit-dh': editDh(el.dataset.id); break;
     case 'del-dh': deleteDh(el.dataset.id); break;
+    case 'puasa-log': setPuasa(todayStr(), el.dataset.s); break;
+    case 'puasa-day': openPuasaDay(el.dataset.date); break;
+    case 'puasa-nav': PuasaModule.shift(Number(el.dataset.d)); break;
     case 'qadha-minus': qadhaMinus(el.dataset.p); break;
     case 'qadha-plus': qadhaPlus(el.dataset.p); break;
     case 'qadha-edit': openQadhaSetup([el.dataset.p], false); break;

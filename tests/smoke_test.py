@@ -16,7 +16,7 @@ def _pin():
     if not m: raise SystemExit('Set APP_PIN (env var or .env) to run the smoke test.')
     return m.group(1)
 MOCK_PIN = _pin()
-DB = {'tasks': [], 'quran': [], 'dars': [], 'personal': [], 'recipes': [], 'dh': [],
+DB = {'tasks': [], 'quran': [], 'dars': [], 'personal': [], 'recipes': [], 'dh': [], 'puasa': [],
       'qadha': {p: {'initial': 0, 'remaining': 0} for p in ['subuh', 'zohor', 'asar', 'maghrib', 'isyak']},
       'history': []}
 TOKENS = set()
@@ -74,6 +74,18 @@ def main():
         pg.click('#dhForm button[type=submit]'); pg.wait_for_timeout(1200)
         assert DB['dh'][0]['tag'] == 'MAKTABAH'
         pg.fill('#dhSearch', 'zzz'); assert pg.locator('.dh-entry').count() == 0
+
+        # Puasa Tracker: log today, edit a past day from the calendar
+        import datetime
+        today = datetime.date.today(); yday = today - datetime.timedelta(days=1)
+        pg.click('[data-tab=puasa]'); assert pg.is_visible('#pzGrid')
+        pg.click('#pzToday [data-s=puasa]'); pg.wait_for_timeout(1200)
+        assert any(r['date'] == today.isoformat() and r['status'] == 'puasa' for r in DB['puasa']), DB['puasa']
+        assert 'Puasa this month' in pg.inner_text('#stats')
+        if yday.month == today.month:
+            pg.click(f'[data-date="{yday.isoformat()}"]'); pg.click('.modal [data-m=tidak]'); pg.wait_for_timeout(1200)
+            assert any(r['date'] == yday.isoformat() and r['status'] == 'tidak' for r in DB['puasa'])
+        pg.click('[data-action=puasa-nav][data-d="1"]'); assert pg.locator('.pz-day.proj').count() >= 10
 
         # Lock again
         pg.click('#lockBtn'); assert pg.is_visible('#lockScreen')

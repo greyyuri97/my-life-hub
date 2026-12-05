@@ -16,7 +16,9 @@ Read this first. It tells you what this project is, how it is built, the rules f
 |---|---|---|
 | 📋 Daily Tasks | `tasks` | Date, Item, Remark (multi-line), status: pending / done / unsuccessful |
 | 📖 Quran Daily | `quran` | Date, Page, Remark |
-| 🎓 Dars Syeikhuna | `dars` | Date (with day), Event, Catatan (note) |
+| 🌙 Puasa Tracker | `puasa` | One row per date, status `puasa`/`tidak`. Today's target from yesterday's log (alternate-day, Puasa Nabi Daud), quick log buttons, monthly calendar with projected fasting days, click a past day to edit/clear |
+
+The old 🎓 Dars Syeikhuna tab (`dars`) is hidden from the tab bar since 5 Dec 2026, but its data still syncs, exports and stays in the `Dars` sheet tab.
 | 🕌 Qadha Prayer | `qadha` | Remaining count per prayer (subuh, zohor, asar, maghrib, isyak), −1/+1, edit, undo |
 | 📝 Personal | `personal` | Date, Note (multi-line). Not grouped by month |
 | 🍳 Resepi | `recipes` | Search, Date, Recipe text (multi-line), tag: #ayam #daging #ikan #dessert #lain-lain |
@@ -143,7 +145,7 @@ clasp push
 **Known issues and limitations**
 1. The localStorage cache holds the full data set on each device. The lock screen hides it, but someone with the device and DevTools can read it.
 2. Offline unlock uses `PIN_HASH`. A 4-digit PIN hash can be brute-forced by anyone who reads the source. The online path is rate-limited by the server (5 tries, then a 5-minute lock).
-3. `Code.gs` in the live Apps Script may still have the old `setup()` that writes a default PIN; the local copy is fixed. Paste it in when convenient.
+3. If the live Apps Script `Code.gs` is older than the repo copy, Puasa logs stay on the device (the client keeps them and retries) until it is updated. It may also still have the old `setup()` that writes a default PIN; the local copy is fixed. Paste it in when convenient.
 4. The Apps Script deployment description shows "Untitled". This is cosmetic.
 5. There is no CI. Tests are run by hand.
 
